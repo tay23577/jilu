@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2547a8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c348a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="记录日程">
+<title>记录与日程</title>
+<meta name="claude:search" content="A private two-panel mobile tool. Swipe between a quick log for difficult moments (situation, worry, a 0–100 rating, what you did and what actually happened, with weekly summaries) and a simple day planner with a daily routine, small tasks and a list for when you feel stuck. Data can be exported and imported as a backup file.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1228);--ink:light-dark(#141a2e,#edf0fa);--mute:light-dark(#5a6276,#a3acc4);--line:light-dark(#dfe3ee,#27315a);--field:light-dark(#ffffff,#121a3a);
+--lap:light-dark(#2547a8,#1c348a);--lapsoft:light-dark(#d3ddff,#b9c7ff);--acc:light-dark(#2547a8,#8fa8ff);--accink:light-dark(#ffffff,#0b1020);
+--och:light-dark(#9a6200,#e2aa4c);--ochink:light-dark(#ffffff,#1b1300);--gry:light-dark(#5d6577,#8e97ad);--gryink:light-dark(#ffffff,#0e1220);--ver:light-dark(#d33b24,#ff8a72);--verink:light-dark(#ffffff,#200a05)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei",sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}h2,h3,h4,p{margin:0}
+.small,.opt{font-size:13px;color:var(--mute);font-weight:400}
+:focus-visible{outline:3px solid var(--ver);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{flex:none;background:var(--lap);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 16px 8px}
+.bar{max-width:608px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.tabs{flex:1;display:flex;background:rgb(255 255 255/.15);border-radius:12px;padding:4px}
+.tabs button{flex:1;height:40px;border:0;border-radius:9px;background:none;color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+.tabs button[aria-selected=true]{background:#fff;color:#1b2f78}
+.icon{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:rgb(255 255 255/.15);color:#fff;display:grid;place-items:center;cursor:pointer}
+.note{max-width:608px;margin:8px auto 0;font-size:13px;color:var(--lapsoft)}
+.note.tap{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+</style>
+<header class="top">
+  <div class="bar">
+    <div class="tabs" role="tablist" aria-label="切换页面">
+      <button role="tab" id="t0" aria-selected="true" aria-controls="p0">记录</button>
+      <button role="tab" id="t1" aria-selected="false" aria-controls="p1">日程</button>
+    </div>
+    <button class="icon" id="gear" type="button" aria-label="设置与备份">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </div>
+  <p class="note" id="note" role="status" hidden></p>
+</header>
+
+<style>
+.deck{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.deck::-webkit-scrollbar{display:none}
+.panel{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overscroll-behavior-y:contain;padding-bottom:calc(env(safe-area-inset-bottom) + 48px)}
+.band{background:var(--lap);color:#fff;padding:6px 0 20px}
+.card{border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:16px;background:var(--bg)}
+h2{font-size:20px;line-height:1.25}h3{font-size:18px;line-height:1.3}h4{font-size:14px;margin-top:18px;color:var(--mute)}
+h3.sec{margin:28px 0 2px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+label,.lab{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+input:not([type=range]):not([type=checkbox]),textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--field);padding:10px 12px;font-size:16px;min-height:44px}
+textarea{resize:vertical;line-height:1.5}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0;touch-action:pan-y}
+.go{display:block;width:100%;height:50px;border:0;border-radius:14px;background:var(--acc);color:var(--accink);font-size:17px;font-weight:700;margin-top:18px;cursor:pointer}
+.go.sm{width:auto;height:44px;padding:0 18px;margin:0;font-size:15px}
+.ghost{border:1.5px solid var(--line);background:var(--field);border-radius:12px;min-height:44px;padding:8px 14px;font-weight:600;cursor:pointer}
+.link{border:0;background:none;color:var(--acc);font-weight:600;padding:8px 4px;min-height:44px;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+<main class="deck" id="deck">
+
+<section class="panel" id="p0" role="tabpanel" aria-labelledby="t0">
+  <style>
+  .dayc{font-size:13px;font-weight:600;color:var(--lapsoft);margin-top:8px}
+  .rem{font-size:21px;font-weight:600;line-height:1.45;margin-top:6px}
+  .rules summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--lapsoft);margin-top:4px}
+  .rules ul{margin:2px 0 0;padding-inline-start:1.2em}
+  .rules ul+ul{margin-top:10px;color:var(--lapsoft)}
+  </style>
+  <div class="band"><div class="wrap">
+    <p class="dayc" id="dayc" hidden></p>
+    <p class="rem" id="rem"></p>
+    <details class="rules">
+      <summary>平静时定好的标准</summary>
+      <ul id="hyg"></ul>
+      <ul>
+        <li>清单以外的清洁，默认先不做。</li>
+        <li>拿不准时，想想普通人会怎么做，往“少做”那边偏。</li>
+        <li>想清洁时先等 15 分钟，等完还需要，再按清单做一次。</li>
+        <li>偶尔判断错没关系，代价通常很小。</li>
+      </ul>
+    </details>
+  </div></div>
+
+  <style>
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{border:1px solid var(--line);background:var(--field);border-radius:99px;padding:6px 12px;font-size:14px;min-height:40px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sc{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px}
+  .sc label{margin:0}
+  .sc output{font-size:30px;font-weight:700;color:var(--ver);font-variant-numeric:tabular-nums;line-height:1}
+  .sc output.na{font-size:15px;color:var(--mute);font-weight:600}
+  .ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:-6px}
+  .resp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .resp button{min-height:58px;border:1.5px solid var(--line);border-radius:12px;background:var(--field);padding:6px 4px;cursor:pointer;line-height:1.25}
+  .resp b{display:block;font-size:16px}
+  .resp small{display:block;font-size:13px;color:var(--mute)}
+  .resp [aria-pressed=true][data-r=stay]{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+  .resp [aria-pressed=true][data-r=delay]{background:var(--och);border-color:var(--och);color:var(--ochink)}
+  .resp [aria-pressed=true][data-r=avoid]{background:var(--gry);border-color:var(--gry);color:var(--gryink)}
+  .resp [aria-pressed=true] small{color:inherit;opacity:.85}
+  </style>
+  <div class="wrap">
+    <form class="card" id="f" autocomplete="off">
+      <h2>记一笔</h2>
+      <label for="sit">情境</label>
+      <input id="sit" maxlength="120" placeholder="比如：碰到了公共门把手">
+      <div class="chips" id="chips" hidden></div>
+      <label for="worry">担心会发生什么 <span class="opt">可不填</span></label>
+      <input id="worry" maxlength="200" placeholder="比如：会弄脏，带回家里">
+      <div class="sc"><label for="pred">当时感觉有多严重</label><output id="predv" for="pred">50</output></div>
+      <input type="range" id="pred" min="0" max="100" step="5" value="50">
+      <div class="ends"><span>0 没感觉</span><span>100 最强</span></div>
+      <p class="lab">我怎么做的 <span class="opt">现在还没决定可以先不选</span></p>
+      <div class="resp" id="resp" role="group" aria-label="我怎么做的">
+        <button type="button" data-r="stay" aria-pressed="false"><b>没回避</b><small>带着不适继续</small></button>
+        <button type="button" data-r="delay" aria-pressed="false"><b>推迟了</b><small>推迟或少做</small></button>
+        <button type="button" data-r="avoid" aria-pressed="false"><b>回避了</b><small>清洁或躲开</small></button>
+      </div>
+      <button class="go" type="submit">保存</button>
+      <p class="small" style="margin-top:8px">“实际发生了什么”等平静下来再补。</p>
+    </form>
+  </div>
+
+  <style>
+  .rows{list-style:none;margin:0;padding:0}
+  .row{width:100%;display:flex;gap:10px;align-items:flex-start;text-align:start;background:none;border:0;border-top:1px solid var(--line);padding:12px 0;cursor:pointer}
+  .rows li:first-child .row{border-top:0}
+  .row .tm{flex:none;width:3.3em;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;line-height:1.35;padding-top:2px}
+  .row .tx{flex:1}
+  .row .tx b{display:block;font-weight:600;overflow-wrap:anywhere}
+  .row .tx small{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+  .row .meta{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+  .sc2{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .sc2 i{font-style:normal;color:var(--mute);margin:0 3px;font-weight:400}
+  .tag{font-size:13px;font-weight:600;border-radius:99px;padding:1px 9px;white-space:nowrap;border:1px solid transparent}
+  .tag.stay{background:var(--acc);color:var(--accink)}.tag.delay{background:var(--och);color:var(--ochink)}.tag.avoid{background:var(--gry);color:var(--gryink)}.tag.none{border-color:var(--mute);border-style:dashed;color:var(--mute)}
+  .dh{font-size:13px;color:var(--mute);margin:16px 0 0;font-weight:600}
+  .stk{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-top:14px;background:var(--line)}
+  .stk i,.tr2 i{display:block;height:100%}
+  i.stay{background:var(--acc)}i.delay{background:var(--och)}i.avoid{background:var(--gry)}i.none{background:var(--line)}
+  .lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:8px}
+  .lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px}
+  .kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+  .kpi b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+  .kpi b.v{color:var(--ver)}
+  .kpi span{display:block;font-size:13px;color:var(--mute);line-height:1.35}
+  .cr{display:grid;grid-template-columns:4.6em minmax(0,1fr) 2.2em;align-items:center;gap:8px;font-size:14px;margin-top:8px}
+  .tr{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+  .tr i{display:block;height:100%;background:var(--ver)}.tr i.a{background:var(--acc)}
+  .cr b{text-align:end;font-variant-numeric:tabular-nums}
+  .wks{list-style:none;margin:4px 0 0;padding:0}
+  .wks li{display:grid;grid-template-columns:4.6em minmax(0,1fr) 2em;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:6px}
+  .wks b{text-align:end;color:var(--ink)}
+  .tr2{height:10px}.tr2>div{display:flex;height:100%;border-radius:5px;overflow:hidden}
+  </style>
+  <div class="wrap">
+    <div id="pend"></div>
+    <div class="card" id="week"></div>
+    <div id="hist"></div>
+  </div>
+</section>
+
+<section class="panel" id="p1" role="tabpanel" aria-labelledby="t1">
+  <style>
+  .dnav{display:flex;align-items:center;gap:8px;padding-top:6px}
+  .dnav>div{flex:1;text-align:center}
+  .dnav h2{font-size:24px}
+  #dsub{color:var(--lapsoft);font-size:14px;min-height:1.4em}
+  .nb{flex:none;width:44px;height:44px;border-radius:12px;border:0;background:rgb(255 255 255/.15);color:#fff;font-size:24px;line-height:1;cursor:pointer}
+  .band .link{color:#fff;display:block;margin:4px auto 0}
+  .eve{background:var(--ver);color:var(--verink);border-radius:16px;padding:14px 16px;margin-top:16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+  .eve .small{color:inherit;opacity:.9}
+  .eve .go{background:#fff;color:#a32612}
+  .checks{list-style:none;margin:6px 0 0;padding:0}
+  .checks li{display:flex;align-items:center;border-top:1px solid var(--line)}
+  .checks li:first-child{border-top:0}
+  .checks li.small{padding:10px 0}
+  .ck{flex:1;display:flex;align-items:center;gap:10px;margin:0;padding:10px 0;font-weight:400;font-size:16px;cursor:pointer;min-height:48px}
+  .ck input{width:22px;height:22px;accent-color:var(--acc);flex:none;margin:0}
+  .ck .t{flex:none;width:3.1em;color:var(--mute);font-variant-numeric:tabular-nums;font-size:14px}
+  .ck .t:empty{display:none}
+  .ck .lbl{overflow-wrap:anywhere}
+  .ck input:checked~.lbl{text-decoration:line-through;color:var(--mute)}
+  .del{flex:none;width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer}
+  .add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px}
+  .add #tx{grid-column:1/-1}
+  .pick{font-size:22px;font-weight:700;line-height:1.35;margin:10px 0 0;min-height:1.35em;color:var(--acc)}
+  </style>
+  <div class="band"><div class="wrap">
+    <div class="dnav">
+      <button class="nb" id="dprev" type="button" aria-label="前一天">‹</button>
+      <div><h2 id="dtitle"></h2><p id="dsub"></p></div>
+      <button class="nb" id="dnext" type="button" aria-label="后一天">›</button>
+    </div>
+    <button class="link" id="dtoday" type="button" hidden>回到今天</button>
+  </div></div>
+  <div class="wrap">
+    <div id="eve"></div>
+    <div class="card">
+      <div class="hd"><h3>每日骨架</h3><button class="link" type="button" data-open="s-rou">编辑</button></div>
+      <ul class="checks" id="rlist"></ul>
+      <p class="small" id="rhint"></p>
+    </div>
+    <div class="card">
+      <div class="hd"><h3>这天的小事</h3><span class="small" id="tcount"></span></div>
+      <ul class="checks" id="tlist"></ul>
+      <form class="add" id="tf" autocomplete="off">
+        <input id="tx" maxlength="120" placeholder="具体到动作，比如：画一小时草图" aria-label="新的小事">
+        <input id="ttm" type="time" aria-label="时间，可不填">
+        <button class="go sm" type="submit">添加</button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="hd"><h3>卡住了，不知道做什么？</h3></div>
+      <p class="pick" id="pick" aria-live="polite"></p>
+      <button class="go" id="pickb" type="button">随便来一件</button>
+      <div class="hd"><span class="small" id="shint"></span><button class="link" type="button" data-open="s-stk">编辑清单</button></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgb(8 12 30/.5);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sbox{width:100%;max-width:640px;max-height:92dvh;overflow-y:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:4px 16px calc(env(safe-area-inset-bottom) + 28px)}
+.shd{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:1}
+.shd h2:focus{outline:none}
+.x{width:44px;height:44px;border:0;background:none;font-size:28px;line-height:1;color:var(--mute);cursor:pointer}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:18px}
+.two .go{margin:0}
+#e-del{color:var(--ver)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100% - 32px);z-index:20;box-shadow:0 6px 24px rgb(0 0 0/.25)}
+.toast button{border:0;background:none;color:var(--bg);font-weight:700;text-decoration:underline;min-height:36px;cursor:pointer}
+</style>
+
+<div class="sheet" id="sh-e" hidden>
+  <form class="sbox" id="ef" role="dialog" aria-modal="true" aria-labelledby="eh" autocomplete="off">
+    <div class="shd"><h2 id="eh" tabindex="-1">这一笔</h2><button type="button" class="x" data-close aria-label="关闭">×</button></div>
+    <p class="small" id="ewhen"></p>
+    <label for="e-sit">情境</label><input id="e-sit" maxlength="120">
+    <label for="e-worry">担心会发生什么</label><input id="e-worry" maxlength="200">
+    <div class="sc"><label for="e-pred">当时感觉有多严重</label><output id="e-predv" for="e-pred"></output></div>
+    <input type="range" id="e-pred" min="0" max="100" step="5">
+    <p class="lab">我怎么做的</p>
+    <div class="resp" id="e-resp" role="group" aria-label="我怎么做的">
+      <button type="button" data-r="stay" aria-pressed="false"><b>没回避</b><small>带着不适继续</small></button>
+      <button type="button" data-r="delay" aria-pressed="false"><b>推迟了</b><small>推迟或少做</small></button>
+      <button type="button" data-r="avoid" aria-pressed="false"><b>回避了</b><small>清洁或躲开</small></button>
+    </div>
+    <label for="e-out">实际发生了什么</label>
+    <textarea id="e-out" rows="2" maxlength="300" placeholder="比如：什么都没发生，半小时后就不太在意了"></textarea>
+    <div class="sc"><label for="e-act">实际后果有多严重</label><output id="e-actv" for="e-act"></output></div>
+    <input type="range" id="e-act" min="0" max="100" step="5" value="0">
+    <div class="ends"><span>0 什么都没发生</span><span>100 非常严重</span></div>
+    <div class="two"><button class="go" type="submit">保存</button><button class="ghost" type="button" id="e-del">删除</button></div>
+  </form>
+</div>
+
+<div class="sheet" id="sh-s" hidden>
+  <div class="sbox" role="dialog" aria-modal="true" aria-labelledby="sh">
+    <div class="shd"><h2 id="sh" tabindex="-1">设置与备份</h2><button type="button" class="x" data-close aria-label="关闭">×</button></div>
+    <form id="sf" autocomplete="off">
+      <label for="s-rem">我的提醒句 <span class="opt">波动时看的那句话</span></label>
+      <textarea id="s-rem" rows="2" maxlength="120"></textarea>
+      <label for="s-hyg">正常卫生清单 <span class="opt">一行一条</span></label>
+      <textarea id="s-hyg" rows="4"></textarea>
+      <label for="s-rou">每日骨架 <span class="opt">一行一条，时间写在前面，如 08:30 起床</span></label>
+      <textarea id="s-rou" rows="6"></textarea>
+      <label for="s-stk">卡住时清单 <span class="opt">一行一条</span></label>
+      <textarea id="s-stk" rows="4"></textarea>
+      <label for="s-start">练习开始日期 <span class="opt">填了会显示“练习第几天”</span></label>
+      <input type="date" id="s-start">
+      <button class="go" type="submit">保存设置</button>
+    </form>
+    <h3 class="sec">数据备份</h3>
+    <p class="small" id="s-mode"></p>
+    <div class="btns" style="margin-top:10px">
+      <button type="button" class="ghost" id="ex-json">导出完整备份（JSON）</button>
+      <button type="button" class="ghost" id="ex-share" hidden>分享备份（发到微信或网盘）</button>
+      <button type="button" class="ghost" id="ex-csv">导出记录表格（CSV）</button>
+    </div>
+    <div id="exbox" hidden>
+      <p class="small" style="margin-top:12px">这里不能直接下载。复制下面的内容，粘贴到备忘录或发给自己保存。</p>
+      <textarea id="ex-ta" rows="5" readonly aria-label="导出的内容"></textarea>
+      <button type="button" class="ghost" id="ex-copy" style="margin-top:8px">复制全部</button>
+    </div>
+    <label for="im-file">从备份文件导入</label>
+    <input type="file" id="im-file" accept=".json,.txt,application/json,text/plain">
+    <label for="im-ta">或粘贴备份内容</label>
+    <textarea id="im-ta" rows="3" placeholder="把导出的备份内容粘贴到这里"></textarea>
+    <button type="button" class="ghost" id="im-go" style="margin-top:8px">导入粘贴的内容</button>
+    <p class="small" style="margin-top:8px">导入是合并，不会删掉现有的记录。</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span></span><button type="button" hidden></button></div>
+
+<script>
+{
+const APP = 'jilu-richeng', LS = 'jilu-richeng-v1', LSP = 'jilu-richeng-panel', LSX = 'jilu-richeng-lastexport';
+const STANDALONE = !window.claude;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const pYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const md = d => `${d.getMonth() + 1}月${d.getDate()}日`;
+const WD = '日一二三四五六';
+const DAY = 864e5;
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.codePointAt(0)) | 0; return 'r' + (h >>> 0).toString(36); };
+const RESP = ['stay', 'delay', 'avoid'];
+const RL = { stay: '没回避', delay: '推迟了', avoid: '回避了', none: '待补' };
+const DEF = {
+  reminder: '逃避的代价在以后，不逃避的代价只在现在，而且通常很小。',
+  hygiene: ['上完厕所洗一次手，20 秒左右', '做饭和吃饭前洗一次手', '从外面回家后洗一次手'],
+  stuck: ['烧水泡一杯茶', '洗碗', '出门走 10 分钟', '整理一个抽屉', '画 10 分钟速写'],
+  routine: ['08:30 起床，先烧水', '10:00 去工作室', '12:30 做午饭', '15:00 出门走走或去图书馆', '19:00 做晚饭', '22:30 写好明天的三件小事']
+};
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let serverDocs = {}, docs = {}, E = [], mode = 'wait', col = null, fresh = false, dl = null, lsOk = true;
+const pending = [], queues = {};
+const ui = { panel: 0, date: ymd(new Date()), showAll: false, edit: null, actTouched: false, lastPick: '' };
+
+const logDoc = at => { const d = new Date(at), k = d.getDate() <= 10 ? 1 : d.getDate() <= 20 ? 2 : 3; return `log-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${k}`; };
+const planDoc = day => 'plan-' + day.slice(0, 7);
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+const merge = (a, b) => {
+  if (!isObj(b)) return b;
+  const o = isObj(a) ? { ...a } : {};
+  for (const [k, v] of Object.entries(b)) o[k] = isObj(v) ? merge(o[k], v) : v;
+  return o;
+};
+
+/* ---------- reading ---------- */
+const S = () => {
+  const s = docs.settings || {};
+  return {
+    reminder: typeof s.reminder === 'string' && s.reminder.trim() ? s.reminder : DEF.reminder,
+    hygiene: Array.isArray(s.hygiene) ? s.hygiene : DEF.hygiene,
+    stuck: Array.isArray(s.stuck) ? s.stuck : DEF.stuck,
+    routine: Array.isArray(s.routine) ? s.routine : DEF.routine,
+    start: typeof s.start === 'string' ? s.start : '',
+    exRoutine: !Array.isArray(s.routine), exStuck: !Array.isArray(s.stuck)
+  };
+};
+const entries = () => {
+  const seen = new Map();
+  for (const [k, v] of Object.entries(docs)) if (k.startsWith('log-') && v && isObj(v.e)) for (const e of Object.values(v.e)) {
+    if (!e || !e.id) continue;
+    const p = seen.get(e.id); if (!p || (e.u || 0) > (p.u || 0)) seen.set(e.id, e);
+  }
+  return [...seen.values()].sort((a, b) => b.at - a.at);
+};
+const docOf = id => { for (const [k, v] of Object.entries(docs)) if (k.startsWith('log-') && v && isObj(v.e) && v.e[id]) return k; return null; };
+const tasksOn = d => {
+  const v = docs[planDoc(d)], out = [];
+  if (v && isObj(v.t)) for (const t of Object.values(v.t)) if (t && t.id && t.d === d) out.push(t);
+  return out.sort((a, b) => (a.tm || '99').localeCompare(b.tm || '99') || a.ts - b.ts);
+};
+const routineDone = d => { const v = docs[planDoc(d)]; return (v && v.r && isObj(v.r[d])) ? v.r[d] : {}; };
+const parseR = line => {
+  const s = String(line).trim(), m = s.match(/^(\d{1,2})[:：](\d{2})\s*(.*)$/);
+  return m ? { id: hash(s), t: `${pad(+m[1])}:${m[2]}`, x: m[3] || '' } : { id: hash(s), t: '', x: s };
+};
+const isPending = e => !e.resp || (e.act == null && !e.out);
+
+/* ---------- writing ---------- */
+function setNote(t) { const n = $('#note'); n.textContent = t; n.hidden = !t; n.classList.toggle('tap', mode === 'local' && STANDALONE); }
+let toastT;
+function flash(msg, act, fn) {
+  const t = $('#toast'), b = $('#toast button');
+  $('#toast span').textContent = msg;
+  b.hidden = !act; b.textContent = act || '';
+  b.onclick = fn ? () => { t.hidden = true; fn(); } : null;
+  t.hidden = false; clearTimeout(toastT);
+  toastT = setTimeout(() => { t.hidden = true; }, act ? 6000 : 2600);
+}
+const ready = () => { if (mode === 'wait') { flash('正在连接，请稍等几秒再试'); return false; } return true; };
+const errText = e => {
+  const c = e && e.code;
+  if (c === 'quota_exceeded') return '存储空间满了：先导出备份，再删掉一些旧记录';
+  if (c === 'revoked' || c === 'not_granted') return '连接断开了，刚才的改动没保存。请刷新页面';
+  return '没保存成功，请稍后再试';
+};
+function recompute() {
+  docs = { ...serverDocs };
+  for (const p of pending) docs[p.name] = merge(docs[p.name], p.patch);
+  render();
+  if (mode === 'local' && STANDALONE) setNote(backupNote());
+}
+const lastExport = () => { try { return +localStorage.getItem(LSX) || 0; } catch (e) { return 0; } };
+function markExport() {
+  try { localStorage.setItem(LSX, String(Date.now())); } catch (e) { }
+  if (mode === 'local' && STANDALONE) setNote(backupNote());
+}
+function backupNote() {
+  if (!lsOk) return '这个浏览器不允许保存数据，关掉就会丢失。请马上导出备份。';
+  if (!E.length) return '';
+  const t = lastExport();
+  if (!t) return '还没有备份过，点这里导出一份。';
+  const d = Math.floor((Date.now() - t) / DAY);
+  return d >= 7 ? `上次备份是 ${d} 天前，点这里导出一份。` : '';
+}
+function saveLocal() {
+  try { localStorage.setItem(LS, JSON.stringify(serverDocs)); }
+  catch (e) { if (lsOk) { lsOk = false; setNote('这个浏览器不允许保存数据，关掉页面就会丢失。请及时导出备份。'); } }
+}
+async function cloudWrite(name, patch) {
+  const ref = col.doc(name);
+  for (let i = 0; i < 2; i++) {
+    try { await ref.update(patch); return; }
+    catch (e) {
+      const c = e && e.code;
+      if (c === 'invalid_argument') {
+        const snap = await ref.get();
+        if (!snap.exists) { await ref.set(patch); return; }
+        throw e;
+      }
+      if (c === 'unavailable' && i === 0) { await new Promise(r => setTimeout(r, 300 + Math.random() * 700)); continue; }
+      throw e;
+    }
+  }
+}
+function write(name, patch) {
+  if (mode === 'local') { serverDocs[name] = merge(serverDocs[name], patch); saveLocal(); recompute(); return Promise.resolve(); }
+  if (mode !== 'cloud') { flash('正在连接，请稍等几秒再试'); return Promise.resolve(); }
+  const item = { name, patch };
+  pending.push(item); recompute();
+  const drop = () => { const i = pending.indexOf(item); if (i >= 0) pending.splice(i, 1); };
+  const q = (queues[name] || Promise.resolve())
+    .then(() => cloudWrite(name, patch))
+    .then(drop, e => { drop(); recompute(); flash(errText(e)); });
+  queues[name] = q;
+  return q;
+}
+
+/* ---------- rendering ---------- */
+function render() {
+  E = entries();
+  renderCalm(); renderChips(); renderPending(); renderWeek(); renderHist(); renderPlan();
+}
+function renderCalm() {
+  const s = S();
+  $('#rem').textContent = s.reminder;
+  $('#hyg').innerHTML = s.hygiene.map(x => `<li>${esc(x)}</li>`).join('');
+  let t = '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s.start)) {
+    const n = Math.round((pYmd(ymd(new Date())) - pYmd(s.start)) / DAY) + 1;
+    t = n < 1 ? `练习从 ${md(pYmd(s.start))} 开始` : n <= 30 ? `练习第 ${n} 天 / 30` : `练习第 ${n} 天`;
+  }
+  $('#dayc').textContent = t; $('#dayc').hidden = !t;
+}
+function renderChips() {
+  const cut = Date.now() - 60 * DAY, cnt = new Map();
+  for (const e of E) {
+    const k = (e.sit || '').trim();
+    if (e.at < cut || !k) continue;
+    const c = cnt.get(k) || { n: 0, t: 0 }; c.n++; c.t = Math.max(c.t, e.at); cnt.set(k, c);
+  }
+  const top = [...cnt].sort((a, b) => b[1].n - a[1].n || b[1].t - a[1].t).slice(0, 6).map(x => x[0]);
+  $('#chips').innerHTML = top.map(k => `<button type="button" class="chip">${esc(k)}</button>`).join('');
+  $('#chips').hidden = !top.length;
+}
+function rowHTML(e, withDate) {
+  const d = new Date(e.at);
+  const tm = withDate && ymd(d) !== ymd(new Date()) ? `${d.getMonth() + 1}/${d.getDate()}<br>${hm(d)}` : hm(d);
+  const sc = e.pred != null ? `<span class="sc2">${e.pred}${e.act != null ? `<i>→</i>${e.act}` : ''}</span>` : '';
+  const r = e.resp || 'none';
+  const sub = [e.worry ? '担心：' + e.worry : '', e.out ? '实际：' + e.out : ''].filter(Boolean).join(' · ');
+  return `<li><button type="button" class="row" data-e="${esc(e.id)}"><span class="tm">${tm}</span><span class="tx"><b>${esc(e.sit || '（没写情境）')}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="meta">${sc}<span class="tag ${r}">${RL[r]}</span></span></button></li>`;
+}
+function renderPending() {
+  const cut = Date.now() - 7 * DAY, p = E.filter(e => e.at >= cut && isPending(e));
+  $('#pend').innerHTML = p.length ? `<div class="card"><div class="hd"><h3>待补结果</h3><span class="small">${p.length} 条</span></div><p class="small">平静下来后，点开补上“我怎么做的”和“实际发生了什么”。</p><ul class="rows">${p.slice(0, 6).map(e => rowHTML(e, true)).join('')}</ul></div>` : '';
+}
+const weekStart = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+function stats(list) {
+  const c = { stay: 0, delay: 0, avoid: 0, none: 0 }; let ps = 0, pn = 0, as = 0, an = 0;
+  for (const e of list) {
+    c[RESP.includes(e.resp) ? e.resp : 'none']++;
+    if (typeof e.pred === 'number') { ps += e.pred; pn++; }
+    if (typeof e.act === 'number') { as += e.act; an++; }
+  }
+  return { n: list.length, c, pred: pn ? Math.round(ps / pn) : null, act: an ? Math.round(as / an) : null };
+}
+const KEYS = ['stay', 'delay', 'avoid', 'none'];
+const segs = (c, n) => KEYS.filter(k => c[k]).map(k => `<i class="${k}" style="width:${c[k] / n * 100}%"></i>`).join('');
+function renderWeek() {
+  const ws = weekStart(new Date());
+  const range = a => { const b = addDays(a, 7).getTime(), t = a.getTime(); return E.filter(e => e.at >= t && e.at < b); };
+  const wk = range(ws), st = stats(wk);
+  let h = `<div class="hd"><h3>本周</h3><span class="small">${md(ws)}–${md(addDays(ws, 6))}</span></div>`;
+  if (!st.n) h += `<p class="small" style="margin-top:6px">这周还没有记录。记下第一笔后，这里会显示你的变化。</p>`;
+  else {
+    const both = wk.filter(e => e.pred != null && e.act != null);
+    const over = both.length ? Math.round(both.reduce((s, e) => s + e.pred - e.act, 0) / both.length) : null;
+    h += `<div class="kpi"><div><b>${st.n}</b><span>次记录</span></div><div><b>${st.c.stay + st.c.delay}</b><span>次没回避或推迟</span></div>`;
+    if (over != null) h += over > 0 ? `<div><b class="v">${over}</b><span>平均高估的分数</span></div>` : `<div><b>≈</b><span>预估和实际差不多</span></div>`;
+    h += `</div><div class="stk">${segs(st.c, st.n)}</div>`;
+    h += `<p class="lg">${KEYS.filter(k => st.c[k]).map(k => `<span><i class="${k}"></i>${RL[k]} ${st.c[k]}</span>`).join('')}</p>`;
+    const bar = (l, v, c) => `<div class="cr"><span>${l}</span><div class="tr"><i class="${c}" style="width:${v ?? 0}%"></i></div><b>${v ?? '–'}</b></div>`;
+    h += `<h4>当时感觉 vs 实际后果</h4>`;
+    if (both.length) {
+      const bs = stats(both);
+      h += bar('当时感觉', bs.pred, '') + bar('实际后果', bs.act, 'a');
+      h += `<p class="small" style="margin-top:6px">按 ${both.length} 条补过结果的记录算平均分（0–100）。</p>`;
+    } else h += bar('当时感觉', st.pred, '') + `<p class="small" style="margin-top:6px">补上“实际后果”后，这里会出现对比。</p>`;
+  }
+  const weeks = [0, 1, 2, 3].map(k => { const a = addDays(ws, -7 * k); return { a, st: stats(range(a)) }; });
+  const mx = Math.max(1, ...weeks.map(w => w.st.n));
+  if (weeks.slice(1).some(w => w.st.n)) h += `<h4>最近四周</h4><ul class="wks">${weeks.map(w => `<li><span>${w.a.getMonth() + 1}/${w.a.getDate()} 起</span><div class="tr2"><div style="width:${w.st.n / mx * 100}%">${segs(w.st.c, w.st.n || 1)}</div></div><b>${w.st.n}</b></li>`).join('')}</ul>`;
+  $('#week').innerHTML = h;
+}
+function renderHist() {
+  const cut = Date.now() - 30 * DAY, list = ui.showAll ? E : E.filter(e => e.at >= cut);
+  if (!E.length) { $('#hist').innerHTML = `<h3 class="sec">历史</h3><p class="small" style="margin-top:6px">还没有记录。波动的时候，花十秒记一笔就好。</p>`; return; }
+  let h = `<h3 class="sec">历史</h3>`, cur = '';
+  for (const e of list) {
+    const d = new Date(e.at), k = ymd(d);
+    if (k !== cur) { if (cur) h += '</ul>'; cur = k; h += `<p class="dh">${md(d)} 周${WD[d.getDay()]}</p><ul class="rows">`; }
+    h += rowHTML(e, false);
+  }
+  if (cur) h += '</ul>';
+  if (E.length > list.length) h += `<button type="button" class="link" id="more">显示更早的 ${E.length - list.length} 条</button>`;
+  $('#hist').innerHTML = h;
+}
+function renderPlan() {
+  const now = new Date(), today = ymd(now), d = pYmd(ui.date), s = S();
+  const rel = ui.date === today ? '今天 · ' : ui.date === ymd(addDays(now, 1)) ? '明天 · ' : ui.date === ymd(addDays(now, -1)) ? '昨天 · ' : '';
+  $('#dtitle').textContent = `${rel}${md(d)} 周${WD[d.getDay()]}`;
+  $('#dtoday').hidden = ui.date === today;
+  const rd = routineDone(ui.date), rs = s.routine.map(parseR);
+  $('#rlist').innerHTML = rs.length ? rs.map(r => `<li><label class="ck"><input type="checkbox" data-r="${r.id}"${rd[r.id] ? ' checked' : ''}><span class="t">${esc(r.t)}</span><span class="lbl">${esc(r.x)}</span></label></li>`).join('') : `<li class="small">还没有骨架。点“编辑”写几条每天固定的事。</li>`;
+  $('#rhint').textContent = s.exRoutine ? '这是示例骨架，点“编辑”改成你自己的时间。' : '';
+  const ts = tasksOn(ui.date);
+  $('#tlist').innerHTML = ts.length ? ts.map(t => `<li><label class="ck"><input type="checkbox" data-t="${esc(t.id)}"${t.done ? ' checked' : ''}><span class="t">${esc(t.tm || '')}</span><span class="lbl">${esc(t.x)}</span></label><button type="button" class="del" data-del="${esc(t.id)}" aria-label="删除这件事">×</button></li>`).join('') : `<li class="small">还没有。写一两件具体的小事就够了。</li>`;
+  $('#tcount').textContent = ts.length ? `${ts.filter(t => t.done).length} / ${ts.length}` : '';
+  const done = rs.filter(r => rd[r.id]).length + ts.filter(t => t.done).length, tot = rs.length + ts.length;
+  $('#dsub').textContent = tot ? `完成 ${done} / ${tot}` : '';
+  const tmr = ymd(addDays(now, 1)), nt = tasksOn(tmr).length;
+  $('#eve').innerHTML = ui.date === today && now.getHours() >= 18 && nt < 3 ? `<div class="eve"><p><b>给明天写好三件小事</b><br><span class="small">已写 ${nt} 件。明天的你只需要照做。</span></p><button type="button" class="go sm" id="gotmr">去写明天</button></div>` : '';
+  $('#shint').textContent = s.exStuck ? '示例清单，可以改成你的。' : '';
+}
+
+/* ---------- panels ---------- */
+const deck = $('#deck');
+function setTab(i) {
+  ui.panel = i;
+  $('#t0').setAttribute('aria-selected', String(i === 0));
+  $('#t1').setAttribute('aria-selected', String(i === 1));
+  try { localStorage.setItem(LSP, String(i)); } catch (e) { }
+}
+function goPanel(i) { deck.scrollTo({ left: i * deck.clientWidth, behavior: reduce ? 'auto' : 'smooth' }); setTab(i); }
+$('#t0').addEventListener('click', () => goPanel(0));
+$('#t1').addEventListener('click', () => goPanel(1));
+let scT;
+deck.addEventListener('scroll', () => {
+  clearTimeout(scT);
+  scT = setTimeout(() => { const i = Math.round(deck.scrollLeft / Math.max(1, deck.clientWidth)); if (i !== ui.panel) setTab(i); }, 60);
+}, { passive: true });
+const deckRO = new ResizeObserver(() => { deck.scrollLeft = ui.panel * deck.clientWidth; });
+deckRO.observe(deck);
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeSheets(); return; }
+  if (e.target.closest && e.target.closest('input,textarea,select,.sheet')) return;
+  if (e.key === 'ArrowLeft') goPanel(0);
+  if (e.key === 'ArrowRight') goPanel(1);
+});
+
+/* ---------- response toggles ---------- */
+function setResp(box, v) {
+  box.dataset.v = v || '';
+  for (const b of box.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.r === v));
+}
+for (const box of [$('#resp'), $('#e-resp')]) box.addEventListener('click', e => {
+  const b = e.target.closest('button[data-r]'); if (!b) return;
+  setResp(box, box.dataset.v === b.dataset.r ? '' : b.dataset.r);
+});
+
+/* ---------- quick log ---------- */
+$('#pred').addEventListener('input', () => { $('#predv').textContent = $('#pred').value; });
+$('#chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) $('#sit').value = b.textContent; });
+$('#f').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!ready()) return;
+  const now = Date.now(), resp = $('#resp').dataset.v || null;
+  const en = { id: newId(), at: now, sit: $('#sit').value.trim(), worry: $('#worry').value.trim(), pred: +$('#pred').value, resp, out: '', act: null, u: now };
+  write(logDoc(now), { e: { [en.id]: en } });
+  $('#sit').value = ''; $('#worry').value = ''; $('#pred').value = 50; $('#predv').textContent = '50'; setResp($('#resp'), '');
+  document.activeElement && document.activeElement.blur && document.activeElement.blur();
+  flash({ stay: '记下了。这次带着不适留下来了。', delay: '记下了。推迟也算进步。', avoid: '记下了。回避了也没关系，记下来就是练习。' }[resp] || '记下了，平静后再补结果。');
+});
+
+/* ---------- entry sheet ---------- */
+const findE = id => E.find(x => x.id === id);
+function openSheet(id, focus) {
+  for (const s of document.querySelectorAll('.sheet')) s.hidden = true;
+  const s = $('#' + id); s.hidden = false;
+  if (STANDALONE && !(history.state && history.state.sheet)) { try { history.pushState({ sheet: 1 }, ''); } catch (e) { } }
+  requestAnimationFrame(() => { const f = focus && $('#' + focus); if (f) { f.focus(); f.scrollIntoView({ block: 'center' }); } else s.querySelector('h2').focus(); });
+}
+function closeSheets(fromPop) {
+  for (const s of document.querySelectorAll('.sheet')) s.hidden = true;
+  ui.edit = null;
+  if (STANDALONE && fromPop !== true && history.state && history.state.sheet) { try { history.back(); } catch (e) { } }
+}
+addEventListener('popstate', () => { if ([...document.querySelectorAll('.sheet')].some(s => !s.hidden)) closeSheets(true); });
+for (const s of document.querySelectorAll('.sheet')) s.addEventListener('click', e => { if (e.target === s || e.target.closest('[data-close]')) closeSheets(); });
+function openEntry(id) {
+  const e = findE(id); if (!e) return;
+  ui.edit = id; ui.actTouched = e.act != null;
+  const d = new Date(e.at);
+  $('#ewhen').textContent = `${md(d)} 周${WD[d.getDay()]} ${hm(d)}`;
+  $('#e-sit').value = e.sit || ''; $('#e-worry').value = e.worry || '';
+  $('#e-pred').value = e.pred ?? 50; $('#e-predv').textContent = $('#e-pred').value;
+  setResp($('#e-resp'), e.resp || '');
+  $('#e-out').value = e.out || '';
+  $('#e-act').value = e.act ?? 0; showAct();
+  const del = $('#e-del'); del.textContent = '删除'; del.dataset.armed = '';
+  openSheet('sh-e');
+}
+function showAct() { const o = $('#e-actv'); if (ui.actTouched) { o.textContent = $('#e-act').value; o.className = ''; } else { o.textContent = '未填'; o.className = 'na'; } }
+$('#e-pred').addEventListener('input', () => { $('#e-predv').textContent = $('#e-pred').value; });
+$('#e-act').addEventListener('input', () => { ui.actTouched = true; showAct(); });
+$('#ef').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const e = findE(ui.edit); if (!e || !ready()) return;
+  const patch = { sit: $('#e-sit').value.trim(), worry: $('#e-worry').value.trim(), pred: +$('#e-pred').value, resp: $('#e-resp').dataset.v || null, out: $('#e-out').value.trim(), act: ui.actTouched ? +$('#e-act').value : null, u: Date.now() };
+  write(docOf(e.id) || logDoc(e.at), { e: { [e.id]: patch } });
+  closeSheets();
+  flash(patch.act != null && e.pred != null && e.pred - patch.act >= 20 ? `已保存。实际比当时感觉轻了 ${e.pred - patch.act} 分。` : '已保存');
+});
+$('#e-del').addEventListener('click', () => {
+  const b = $('#e-del'), e = findE(ui.edit); if (!e || !ready()) return;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = '确认删除'; return; }
+  const old = { ...e }, doc = docOf(e.id) || logDoc(e.at);
+  write(doc, { e: { [e.id]: null } });
+  closeSheets();
+  flash('已删除这一笔', '撤销', () => write(doc, { e: { [old.id]: old } }));
+});
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-e]'); if (r) { openEntry(r.dataset.e); return; }
+  if (e.target.closest('#more')) { ui.showAll = true; renderHist(); return; }
+  if (e.target.closest('#gotmr')) { ui.date = ymd(addDays(new Date(), 1)); renderPlan(); $('#tx').focus(); return; }
+  const o = e.target.closest('[data-open]'); if (o) openSettings(o.dataset.open);
+});
+
+/* ---------- plan ---------- */
+const shiftDay = n => { ui.date = ymd(addDays(pYmd(ui.date), n)); renderPlan(); };
+$('#dprev').addEventListener('click', () => shiftDay(-1));
+$('#dnext').addEventListener('click', () => shiftDay(1));
+$('#dtoday').addEventListener('click', () => { ui.date = ymd(new Date()); renderPlan(); });
+$('#tf').addEventListener('submit', e => {
+  e.preventDefault();
+  const x = $('#tx').value.trim(); if (!x) { $('#tx').focus(); return; }
+  if (!ready()) return;
+  const now = Date.now(), t = { id: newId(), d: ui.date, tm: $('#ttm').value || '', x, done: false, ts: now, u: now };
+  write(planDoc(ui.date), { t: { [t.id]: t } });
+  $('#tx').value = ''; $('#ttm').value = ''; $('#tx').focus();
+});
+$('#p1').addEventListener('change', e => {
+  const c = e.target; if (c.type !== 'checkbox' || !ready()) return;
+  if (c.dataset.t) write(planDoc(ui.date), { t: { [c.dataset.t]: { done: c.checked, u: Date.now() } } });
+  else if (c.dataset.r) write(planDoc(ui.date), { r: { [ui.date]: { [c.dataset.r]: c.checked } } });
+});
+$('#tlist').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b || !ready()) return;
+  const t = tasksOn(ui.date).find(x => x.id === b.dataset.del); if (!t) return;
+  const old = { ...t }, doc = planDoc(t.d);
+  write(doc, { t: { [t.id]: null } });
+  flash('已删除', '撤销', () => write(doc, { t: { [old.id]: old } }));
+});
+$('#pickb').addEventListener('click', () => {
+  const l = S().stuck.filter(x => x !== ui.lastPick), all = S().stuck;
+  const pool = l.length ? l : all;
+  const p = pool.length ? pool[Math.floor(Math.random() * pool.length)] : '先在清单里写几件小事';
+  ui.lastPick = p; $('#pick').textContent = p;
+});
+
+/* ---------- settings ---------- */
+const lines = v => v.split('\n').map(s => s.trim().slice(0, 80)).filter(Boolean).slice(0, 40);
+function modeText() {
+  if (mode === 'cloud') return '数据保存在你的 Claude 账号里：换手机或电脑，登录同一个账号打开这个页面就能看到。别人打开这个页面看不到你的记录。';
+  if (mode === 'local') {
+    if (!lsOk) return '这个浏览器不允许保存数据，关掉页面就会丢失。请现在导出备份。';
+    const t = lastExport();
+    return (STANDALONE ? '数据只保存在这台设备上，不会上传到任何地方。换手机或清除浏览器数据之前，请先导出备份。' : '没连上云端：数据只保存在这个浏览器里，请定期导出备份。') + (t ? `上次备份：${md(new Date(t))}。` : '还没有备份过。');
+  }
+  return '正在连接…';
+}
+function openSettings(focus) {
+  const s = S();
+  $('#s-rem').value = s.reminder; $('#s-hyg').value = s.hygiene.join('\n'); $('#s-rou').value = s.routine.join('\n');
+  $('#s-stk').value = s.stuck.join('\n'); $('#s-start').value = s.start;
+  $('#s-mode').textContent = modeText(); $('#exbox').hidden = true;
+  openSheet('sh-s', focus);
+}
+$('#gear').addEventListener('click', () => openSettings());
+$('#sf').addEventListener('submit', e => {
+  e.preventDefault(); if (!ready()) return;
+  write('settings', { reminder: $('#s-rem').value.trim().slice(0, 120) || DEF.reminder, hygiene: lines($('#s-hyg').value), routine: lines($('#s-rou').value), stuck: lines($('#s-stk').value), start: $('#s-start').value || '', u: Date.now() });
+  closeSheets(); flash('设置已保存');
+});
+
+/* ---------- export / import ---------- */
+function backup() {
+  const out = {};
+  for (const [k, v] of Object.entries(docs)) {
+    if (!(k === 'settings' || /^(log|plan)-/.test(k)) || !isObj(v)) continue;
+    const c = JSON.parse(JSON.stringify(v));
+    for (const m of ['e', 't']) if (isObj(c[m])) for (const id of Object.keys(c[m])) if (!c[m][id]) delete c[m][id];
+    out[k] = c;
+  }
+  return JSON.stringify({ app: APP, v: 1, exported: new Date().toString(), docs: out }, null, 1);
+}
+function csv() {
+  const q = v => { v = String(v ?? ''); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const rows = [['日期', '时间', '情境', '担心', '当时感觉', '我怎么做的', '实际发生了什么', '实际后果']];
+  for (const e of E.slice().reverse()) { const d = new Date(e.at); rows.push([ymd(d), hm(d), e.sit, e.worry, e.pred, e.resp ? RL[e.resp] : '', e.out, e.act]); }
+  return '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n');
+}
+function showText(data) {
+  $('#ex-ta').value = data; $('#exbox').hidden = false;
+  $('#exbox').scrollIntoView({ block: 'nearest' });
+}
+function saveFile(name, data, type, isBackup) {
+  if (dl) {
+    dl.save({ filename: name, data }).then(() => { if (isBackup) markExport(); flash('已导出'); }, e => { if (!(e && e.code === 'declined')) showText(data); });
+    return;
+  }
+  if (STANDALONE) {
+    try {
+      const a = document.createElement('a'), u = URL.createObjectURL(new Blob([data], { type }));
+      a.href = u; a.download = name;
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+      if (isBackup) markExport();
+      flash('已导出到手机的“下载”文件夹'); return;
+    } catch (e) { }
+  }
+  showText(data);
+}
+$('#ex-json').addEventListener('click', () => saveFile(`jilu-backup-${ymd(new Date())}.json`, backup(), 'application/json', true));
+const canShareFiles = (() => { try { return STANDALONE && !!navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.txt', { type: 'text/plain' })] }); } catch (e) { return false; } })();
+$('#ex-share').hidden = !canShareFiles;
+$('#ex-share').addEventListener('click', () => {
+  let f;
+  try { f = new File([backup()], `jilu-backup-${ymd(new Date())}.txt`, { type: 'text/plain' }); } catch (e) { flash('分享没成功，可以用“导出完整备份”'); return; }
+  navigator.share({ files: [f], title: '记录与日程备份' }).then(() => { markExport(); flash('已分享备份'); }, e => { if (!(e && e.name === 'AbortError')) flash('分享没成功，可以用“导出完整备份”'); });
+});
+$('#note').addEventListener('click', () => { if (mode === 'local' && STANDALONE) openSettings('ex-json'); });
+$('#ex-csv').addEventListener('click', () => saveFile(`jilu-records-${ymd(new Date())}.csv`, csv(), 'text/csv'));
+$('#ex-copy').addEventListener('click', () => {
+  const ta = $('#ex-ta');
+  const fallback = () => { ta.focus(); ta.select(); flash('已选中，请长按选择“复制”'); };
+  try { navigator.clipboard.writeText(ta.value).then(() => flash('已复制'), fallback); } catch (e) { fallback(); }
+});
+const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+const num = v => typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : null;
+const cleanE = v => ({ id: str(v.id, 40), at: +v.at || 0, sit: str(v.sit, 120), worry: str(v.worry, 200), pred: num(v.pred), resp: RESP.includes(v.resp) ? v.resp : null, out: str(v.out, 300), act: num(v.act), u: +v.u || +v.at || 0 });
+const cleanT = v => ({ id: str(v.id, 40), d: /^\d{4}-\d{2}-\d{2}$/.test(v.d) ? v.d : '', tm: /^\d{2}:\d{2}$/.test(v.tm) ? v.tm : '', x: str(v.x, 120), done: !!v.done, ts: +v.ts || 0, u: +v.u || +v.ts || 0 });
+function importData(text) {
+  if (!ready()) return;
+  let o; try { o = JSON.parse(text); } catch (e) { flash('这不是有效的备份内容'); return; }
+  if (!o || o.app !== APP || !isObj(o.docs)) { flash('这不是这个工具的备份'); return; }
+  const patches = {}, add = (name, p) => { patches[name] = merge(patches[name], p); };
+  let ne = 0, nt = 0;
+  for (const [name, d] of Object.entries(o.docs)) {
+    if (!isObj(d)) continue;
+    if (name === 'settings') {
+      if (!docs.settings) { const s = {}; for (const k of ['hygiene', 'stuck', 'routine']) if (Array.isArray(d[k])) s[k] = d[k].filter(x => typeof x === 'string').map(x => x.slice(0, 80)).slice(0, 40); if (typeof d.reminder === 'string') s.reminder = d.reminder.slice(0, 120); if (typeof d.start === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.start)) s.start = d.start; add('settings', s); }
+      continue;
+    }
+    if (name.startsWith('log-') && isObj(d.e)) for (const v of Object.values(d.e)) {
+      if (!isObj(v)) continue; const en = cleanE(v); if (!en.id || !en.at) continue;
+      const doc = docOf(en.id) || logDoc(en.at), cur = docs[doc] && docs[doc].e && docs[doc].e[en.id];
+      if (!cur || (en.u > (cur.u || 0))) { add(doc, { e: { [en.id]: en } }); ne++; }
+    }
+    if (name.startsWith('plan-')) {
+      if (isObj(d.t)) for (const v of Object.values(d.t)) {
+        if (!isObj(v)) continue; const t = cleanT(v); if (!t.id || !t.d || !t.x) continue;
+        const doc = planDoc(t.d), cur = docs[doc] && docs[doc].t && docs[doc].t[t.id];
+        if (!cur || (t.u > (cur.u || 0))) { add(doc, { t: { [t.id]: t } }); nt++; }
+      }
+      if (isObj(d.r)) for (const [day, m] of Object.entries(d.r)) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !isObj(m)) continue;
+        const have = routineDone(day), p = {};
+        for (const [rid, val] of Object.entries(m)) if (/^r[0-9a-z]{1,12}$/.test(rid) && val === true && !have[rid]) p[rid] = true;
+        if (Object.keys(p).length) add(planDoc(day), { r: { [day]: p } });
+      }
+    }
+  }
+  for (const [name, p] of Object.entries(patches)) write(name, p);
+  $('#im-ta').value = '';
+  flash(ne || nt ? `已导入 ${ne} 条记录、${nt} 件小事` : '没有需要导入的新内容');
+}
+$('#im-file').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  try { importData(await f.text()); } catch (err) { flash('读取文件失败'); }
+  e.target.value = '';
+});
+$('#im-go').addEventListener('click', () => { const v = $('#im-ta').value.trim(); if (v) importData(v); else $('#im-ta').focus(); });
+
+addEventListener('claude:export', ev => {
+  if (ev.detail && ev.detail.setRows) ev.detail.setRows('#hist', E.map(e => { const d = new Date(e.at); return { 日期: ymd(d), 时间: hm(d), 情境: e.sit || '', 担心: e.worry || '', 当时感觉: e.pred ?? '', 我怎么做的: e.resp ? RL[e.resp] : '', 实际发生了什么: e.out || '', 实际后果: e.act ?? '' }; }));
+});
+
+/* ---------- storage connection ---------- */
+function goLocal(note) {
+  let s = null;
+  try { const raw = localStorage.getItem(LS); s = raw ? JSON.parse(raw) : {}; } catch (e) { lsOk = false; }
+  serverDocs = isObj(s) ? s : {};
+  mode = 'local';
+  setNote(STANDALONE ? '' : lsOk ? note : '这个浏览器不允许保存数据，关掉页面就会丢失。请及时导出备份。');
+  if (STANDALONE) { try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => { }); } catch (e) { } }
+  recompute();
+}
+async function connect() {
+  const c = window.claude;
+  if (!c || typeof c.use !== 'function') { goLocal('本地模式：数据保存在这个浏览器里，记得定期导出备份。'); return; }
+  setNote('正在连接…');
+  const slow = setTimeout(() => setNote('连接有点慢，请稍等…'), 8000);
+  let db = null, user = null;
+  try { [db, user, dl] = await Promise.all([c.use('db'), c.use('user'), c.use('downloads').catch(() => null)]); } catch (e) { }
+  clearTimeout(slow);
+  let id = null;
+  try { id = user ? await user.id() : null; } catch (e) { }
+  if (!db || !id) { goLocal('没连上云端：这次的数据只保存在这个浏览器里。登录 Claude 后再打开可以同步。'); return; }
+  col = db.collection('data/users/' + id);
+  mode = 'cloud'; setNote('');
+  const late = setTimeout(() => { if (!fresh) setNote('暂时连不上服务器，显示的可能不是最新内容。'); }, 10000);
+  col.onSnapshot(snap => {
+    const next = {};
+    for (const d of snap.docs) next[d.id] = d.data();
+    serverDocs = next;
+    if (!snap.metadata.fromCache && !fresh) { fresh = true; clearTimeout(late); setNote(''); }
+    recompute();
+  }, err => {
+    clearTimeout(late);
+    setNote(err && err.code === 'revoked' ? '连接已断开，请刷新页面。' : '读取数据出错，请刷新页面；也可以先在设置里导出备份。');
+  });
+}
+
+/* ---------- boot ---------- */
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ p: ui.panel, d: ui.date, sit: $('#sit').value, worry: $('#worry').value, pred: $('#pred').value, resp: $('#resp').dataset.v || '', tx: $('#tx').value, ttm: $('#ttm').value }));
+function start(h) {
+  h = h || {};
+  if (typeof h.sit === 'string') $('#sit').value = h.sit;
+  if (typeof h.worry === 'string') $('#worry').value = h.worry;
+  if (h.pred != null) { $('#pred').value = h.pred; $('#predv').textContent = $('#pred').value; }
+  if (h.resp) setResp($('#resp'), h.resp);
+  if (typeof h.tx === 'string') $('#tx').value = h.tx;
+  if (typeof h.ttm === 'string') $('#ttm').value = h.ttm;
+  if (typeof h.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(h.d)) ui.date = h.d;
+  let p = typeof h.p === 'number' ? h.p : 0;
+  if (typeof h.p !== 'number') { try { p = +localStorage.getItem(LSP) || 0; } catch (e) { } }
+  ui.panel = p === 1 ? 1 : 0;
+  render();
+  setTab(ui.panel);
+  requestAnimationFrame(() => { deck.scrollLeft = ui.panel * deck.clientWidth; });
+  connect();
+}
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+if (STANDALONE && (location.protocol === 'https:' || location.hostname === 'localhost') && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => { });
+}
+</script>
+</body>
+</html>
